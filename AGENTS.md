@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- AI calls go through `@lovable.dev/ai-gateway` in server code only (`src/lib/*.server.ts`, `src/routes/api/*`); why: the key bills the workspace and must never reach the browser.
+- The interviewer's reply streams from the server route `src/routes/api/interview.ts` as newline-delimited JSON; speech and transcription are sibling routes. Each checks the caller's bearer token with `getRequestUserId`; why: route guards do not protect `/api`.
+- Saved data goes through server functions in `src/lib/interviews.functions.ts` using `requireSupabaseAuth`; why: one place enforces ownership alongside RLS.
+- Pages that need sign-in live under `src/routes/_authenticated/`; the single auth listener is in `__root.tsx` and feeds `useAuth()`.
+- Interview rules that can be computed from the transcript (progress, setup normalising, averages) live as pure functions in `src/lib/interview.ts` with tests in `src/test/interview.test.ts`.

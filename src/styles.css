@@ -39,6 +39,7 @@
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-ink-muted: var(--ink-muted);
+  --color-ink-soft: var(--ink-soft);
   --color-highlight: var(--highlight);
   --color-positive: var(--positive);
   --color-caution: var(--caution);
@@ -109,6 +110,7 @@
   --ink: oklch(0.22 0.02 50);
   --ink-foreground: oklch(0.96 0.015 85);
   --ink-muted: oklch(0.76 0.025 80);
+  --ink-soft: oklch(0.31 0.02 50);
   --highlight: oklch(0.89 0.13 95);
   --positive: oklch(0.5 0.11 155);
   --caution: oklch(0.6 0.13 70);
@@ -162,4 +164,22 @@
 @utility paper-grid {
   background-image: radial-gradient(oklch(0.22 0.02 50 / 9%) 1px, transparent 1px);
   background-size: 22px 22px;
+}
+
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@utility voice-bar {
+  transform-origin: bottom;
+  animation: voice-bar 0.9s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }

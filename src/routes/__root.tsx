@@ -8,11 +8,13 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthContext, type AuthState } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -125,12 +127,41 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  const [auth, setAuth] = useState<AuthState>({ user: null, ready: false });
+
+  // The app's single auth listener: keeps the header in step with the session and
+  // refreshes pages when someone signs in or out.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const u = session?.user;
+      const meta = u?.user_metadata as Record<string, unknown> | undefined;
+      const fullName = meta?.["full_name"] ?? meta?.["name"];
+      const email = u?.email ?? "";
+      setAuth({
+        ready: true,
+        user: u
+          ? {
+              id: u.id,
+              email,
+              name: typeof fullName === "string" && fullName ? fullName : (email.split("@")[0] ?? ""),
+            }
+          : null,
+      });
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" />
+      <AuthContext.Provider value={auth}>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster position="top-center" />
+      </AuthContext.Provider>
     </QueryClientProvider>
   );
 }
